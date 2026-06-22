@@ -1,271 +1,168 @@
 #include <iostream>
 #include <vector>
 #include <string>
-#include <iomanip>
 using namespace std;
 
 class Room {
 protected:
-    int roomNo;
-    double price;
+    int roomNo, days;
+    double rent;
     bool occupied;
-    string guestName;
-    int days;
+    string guest;
 
 public:
-    Room(int no, double p) {
-        roomNo = no;
-        price = p;
-        occupied = false;
-        guestName = "";
-        days = 0;
-    }
+    Room(int n,double r)
+        : roomNo(n), rent(r), occupied(false), days(0) {}
 
     virtual string getType() = 0;
 
-    virtual double calculateBill() {
-        return price * days;
-    }
+    double bill() { return rent * days; }
 
-    void checkIn(string guest, int d) {
-        this->guestName = guest;
-        this->days = d;
+    void checkIn(string g,int d) {
+        guest = g;
+        days = d;
         occupied = true;
     }
 
     void checkOut() {
         occupied = false;
-        guestName = "";
+        guest = "";
         days = 0;
     }
 
-    bool isOccupied() {
-        return occupied;
-    }
+    bool isOccupied() { return occupied; }
+    int getRoomNo() { return roomNo; }
+    string getGuest() { return guest; }
 
-    int getRoomNo() {
-        return roomNo;
-    }
+    void display() {
+        cout << "\nRoom : " << roomNo
+             << "\nType : " << getType()
+             << "\nStatus : "
+             << (occupied ? "Occupied" : "Vacant");
 
-    string getGuestName() {
-        return guestName;
-    }
+        if(occupied)
+            cout << "\nGuest : " << guest
+                 << "\nBill : Rs." << bill();
 
-    double getBill() {
-        return calculateBill();
-    }
-
-    virtual void display() {
-        cout << left << setw(10) << roomNo
-             << setw(12) << getType()
-             << setw(12) << (occupied ? "Occupied" : "Vacant");
-
-        if (occupied)
-            cout << setw(15) << guestName
-                 << "₹" << calculateBill();
-
-        cout << endl;
+        cout << "\n----------------";
     }
 
     virtual ~Room() {}
 };
 
-class StandardRoom : public Room {
+class Standard : public Room {
 public:
-    StandardRoom(int no) : Room(no, 2000) {}
-
-    string getType() override {
-        return "Standard";
-    }
+    Standard(int n) : Room(n,2000) {}
+    string getType() override { return "Standard"; }
 };
 
-class DeluxeRoom : public Room {
+class Deluxe : public Room {
 public:
-    DeluxeRoom(int no) : Room(no, 3500) {}
-
-    string getType() override {
-        return "Deluxe";
-    }
+    Deluxe(int n) : Room(n,3500) {}
+    string getType() override { return "Deluxe"; }
 };
 
-class SuiteRoom : public Room {
+class Suite : public Room {
 public:
-    SuiteRoom(int no) : Room(no, 6000) {}
-
-    string getType() override {
-        return "Suite";
-    }
+    Suite(int n) : Room(n,6000) {}
+    string getType() override { return "Suite"; }
 };
 
 class Hotel {
     vector<Room*> rooms;
-    double revenue;
 
 public:
     Hotel() {
-        revenue = 0;
-
-        rooms.push_back(new StandardRoom(101));
-        rooms.push_back(new StandardRoom(102));
-
-        rooms.push_back(new DeluxeRoom(201));
-        rooms.push_back(new DeluxeRoom(202));
-
-        rooms.push_back(new SuiteRoom(301));
+        rooms.push_back(new Standard(101));
+        rooms.push_back(new Standard(102));
+        rooms.push_back(new Deluxe(201));
+        rooms.push_back(new Suite(301));
     }
 
     void checkIn() {
-        int type, days;
-        string guest;
+        string name,type;
+        int d,ch;
 
-        cout << "\nGuest Name: ";
-        cin >> guest;
+        cout << "Guest Name: ";
+        cin >> name;
 
-        cout << "Days of Stay: ";
-        cin >> days;
+        cout << "Days: ";
+        cin >> d;
 
-        cout << "\n1.Standard\n2.Deluxe\n3.Suite\n";
-        cout << "Choose Room Type: ";
-        cin >> type;
+        cout << "1.Standard 2.Deluxe 3.Suite : ";
+        cin >> ch;
 
-        string roomType;
+        if(ch==1) type="Standard";
+        else if(ch==2) type="Deluxe";
+        else type="Suite";
 
-        if(type==1) roomType="Standard";
-        else if(type==2) roomType="Deluxe";
-        else if(type==3) roomType="Suite";
-        else {
-            cout<<"Invalid Choice\n";
-            return;
-        }
-
-        for(Room* r : rooms) {
+        for(Room* r:rooms) {
             if(!r->isOccupied() &&
-               r->getType()==roomType) {
+               r->getType()==type) {
 
-                r->checkIn(guest, days);
+                r->checkIn(name,d);
 
-                cout<<"\nBooking Confirmed";
-                cout<<"\nRoom Number : "<<r->getRoomNo();
-                cout<<"\nBill Amount : ₹"<<r->getBill()<<endl;
+                cout << "\nAllocated Room "
+                     << r->getRoomNo();
                 return;
             }
         }
 
-        cout<<"\nNo rooms available\n";
+        cout << "\nNo Room Available";
     }
 
     void checkOut() {
-        int roomNo;
+        int no;
+        cout << "Room No: ";
+        cin >> no;
 
-        cout<<"\nEnter Room Number: ";
-        cin>>roomNo;
-
-        for(Room* r : rooms) {
-            if(r->getRoomNo()==roomNo &&
+        for(Room* r:rooms) {
+            if(r->getRoomNo()==no &&
                r->isOccupied()) {
 
-                double bill=r->getBill();
-                revenue+=bill;
-
-                cout<<"\nGuest : "
-                    <<r->getGuestName();
-
-                cout<<"\nFinal Bill : ₹"
-                    <<bill<<endl;
+                cout << "Bill : Rs."
+                     << r->bill();
 
                 r->checkOut();
                 return;
             }
         }
 
-        cout<<"Room not found\n";
-    }
-
-    void searchGuest() {
-        string name;
-
-        cout<<"\nEnter Guest Name: ";
-        cin>>name;
-
-        for(Room* r : rooms) {
-            if(r->isOccupied() &&
-               r->getGuestName()==name) {
-
-                cout<<"\nGuest Found";
-                cout<<"\nRoom No : "
-                    <<r->getRoomNo();
-
-                cout<<"\nRoom Type : "
-                    <<r->getType()<<endl;
-                return;
-            }
-        }
-
-        cout<<"Guest Not Found\n";
+        cout << "Room Not Found";
     }
 
     void displayRooms() {
-        cout<<"\n--------------------------------------------------\n";
-        cout<<left<<setw(10)<<"Room"
-            <<setw(12)<<"Type"
-            <<setw(12)<<"Status"
-            <<setw(15)<<"Guest"<<endl;
-        cout<<"--------------------------------------------------\n";
-
-        for(Room* r : rooms)
+        for(Room* r:rooms)
             r->display();
     }
 
-    void report() {
-        int occupied=0;
-
-        for(Room* r : rooms)
-            if(r->isOccupied())
-                occupied++;
-
-        cout<<"\n===== HOTEL REPORT =====";
-        cout<<"\nTotal Rooms : "<<rooms.size();
-        cout<<"\nOccupied    : "<<occupied;
-        cout<<"\nVacant      : "<<rooms.size()-occupied;
-        cout<<"\nRevenue     : ₹"<<revenue;
-
-        cout<<"\nOccupancy Rate : "
-            <<(occupied*100.0/rooms.size())
-            <<"%\n";
-    }
-
     ~Hotel() {
-        for(Room* r : rooms)
+        for(Room* r:rooms)
             delete r;
     }
 };
 
 int main() {
-    Hotel hotel;
-    int choice;
+    Hotel h;
+    int ch;
 
     do {
-        cout<<"\n\n========== SMART HOTEL MANAGEMENT ==========\n";
-        cout<<"1. Check In Guest\n";
-        cout<<"2. Check Out Guest\n";
-        cout<<"3. Search Guest\n";
-        cout<<"4. Display Rooms\n";
-        cout<<"5. Hotel Report\n";
-        cout<<"6. Exit\n";
-        cout<<"Enter Choice: ";
-        cin>>choice;
+        cout << "\n\n1.Check In";
+        cout << "\n2.Check Out";
+        cout << "\n3.Display Rooms";
+        cout << "\n4.Exit";
+        cout << "\nChoice : ";
+        cin >> ch;
 
-        switch(choice) {
-            case 1: hotel.checkIn(); break;
-            case 2: hotel.checkOut(); break;
-            case 3: hotel.searchGuest(); break;
-            case 4: hotel.displayRooms(); break;
-            case 5: hotel.report(); break;
-            case 6: cout<<"Thank You\n"; break;
-            default: cout<<"Invalid Choice\n";
+        switch(ch) {
+            case 1: h.checkIn(); break;
+            case 2: h.checkOut(); break;
+            case 3: h.displayRooms(); break;
+            case 4: break;
+            default: cout << "Invalid Choice";
         }
 
-    } while(choice!=6);
+    } while(ch != 4);
 
     return 0;
 }
